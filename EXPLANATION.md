@@ -50,3 +50,52 @@ runs the package's own k-means clustering with k = 3 on those two components and
 plot of PC1 against PC2. Each point is coloured by its cluster and the three centroids are
 marked with red crosses. The plot shows three clearly separated groups, with each
 centroid in the middle of its group.
+
+# Task 4: How the spread of the data affects cluster area
+
+## What I did
+
+The script `demo/cluster_experiment.py` makes 2D data around three fixed centres using
+`define_dataframe_structure` and `simulate_data` from `dataframe_builder`. I kept everything
+the same between runs (the centres, 300 points, and k = 3) and only changed the spread of
+the points, trying standard deviations from 0.25 up to 4.
+
+I went with three centres because I only wanted the spread to change from one run to the
+next. Three groups give K-means something to separate, and as the spread grows they start
+to run into each other, which turned out to be the interesting part. It's also few enough
+that the plots stay easy to read and each cluster still has 100 points. I put the centres
+in a triangle, at (0, 0), (6, 0) and (3, 5), so they're all roughly the same distance
+apart and start overlapping at about the same time.
+
+Each dataset was clustered with the package's own `kmeans`. A single run of it can get
+stuck with two centres in the same group, so I ran it 10 times and kept the run with the
+lowest inertia. To measure how big each cluster is, I used `ConvexHull` from
+`scipy.spatial`, which is like stretching a rubber band around the points in a cluster.
+In 2D its `.volume` gives the area inside (`.area` would actually give the perimeter).
+I repeated every spread on 5 different random datasets and averaged the results.
+
+The script saves two plots in `demo_output/cluster_experiment/`:
+- `area_vs_std.png` shows the average cluster area against the spread, on log scales.
+- `example_hulls.png` shows example clusters at three different spreads, with their hulls.
+
+## What I found
+
+- The clusters always get bigger as the data gets more spread out, from an average area of
+  about 1 at a standard deviation of 0.25 to about 139 at 4.
+- While the three groups are still clearly apart, doubling the spread
+  makes the clusters about 4 times bigger. That's what you'd expect, because area is a
+  length times a length, so if every distance doubles the area goes up by 2 x 2 = 4.
+  The fitted power was 1.99, which is basically the spread squared.
+- Once the groups start to overlap (spread of 2 and above), the growth slows down, and
+  doubling the spread only makes the clusters about 2.9 times bigger. At that point the
+  three groups have merged into one big cloud, so K-means isn't really finding the
+  original groups any more. It's just cutting the cloud into three pieces, and each piece
+  is boxed in by its neighbours, so it can't grow as fast.
+- The results barely changed between the 5 random datasets (the error bars are small), so
+  the pattern isn't down to one lucky sample.
+
+## Limitations
+
+The convex hull is quite sensitive to outliers, because one stray point far from the rest
+stretches the whole hull. The hull area also creeps up slightly with the number of
+points, which is why I kept the number of points the same for every run.
