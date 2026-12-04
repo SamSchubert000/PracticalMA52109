@@ -2,7 +2,7 @@
 
 ## Lines changed in `demo/cluster_plot.py`
 
-Line numbers refer to the original script. In each case I commented out the original
+The line numbers refer to the original script. In each case I commented out the original
 line and put the corrected line directly underneath.
 
 | Original line | Original code | Changed to |
@@ -23,14 +23,13 @@ standardised data, keep the two main principal components, cluster those using k
 2. **The wrong two components were kept (line 49).** `np.argsort` sorts from smallest to
    largest, so `indices[:2]` picked the two components with the *least* variance. For
    this data those explain only about 0.1% and 0.2% of the variance, so the plot was
-   mostly noise. Adding `[::-1]` reverses the order, so the two strongest components
-   (about 51% and 49%) are kept.
+   mostly noise. To fix this I added `[::-1]`, this reverses the order so the two strongest components are kept.
 
 3. **k-means clustered the wrong data (line 53).** It was originally run on the four standardised
    features instead of the two reduced components. This meant the labels didn't come from
    the data being plotted, and the centroids had four coordinates (X1 to X4), so plotting
    their first two values on the PC1/PC2 axes put the red crosses in the wrong places. I
-   changed it to cluster `Z_reduced` so that the clustering and the plot use the same two components.
+   changed it to instead cluster `Z_reduced` so that the clustering and the plot use the same two components.
 
 4. **Points were coloured by row number (line 57).** `c=range(len(labels))` gave every
    point its row number, so that each point got its own shade and the plot
@@ -83,19 +82,19 @@ The script saves two plots in `demo_output/cluster_experiment/`:
 - The clusters always get bigger as the data gets more spread out, from an average area of
   about 1 at a standard deviation of 0.25 to about 139 at 4.
 - While the three groups are still clearly apart, doubling the spread
-  makes the clusters about 4 times bigger. That's what you'd expect, because area is a
+  makes the clusters about 4 times bigger. This is what we expect, because area is a
   length times a length, so if every distance doubles the area goes up by 2 x 2 = 4.
   The fitted power was 1.99, which is basically the spread squared.
 - Once the groups start to overlap (spread of 2 and above), the growth slows down, and
   doubling the spread only makes the clusters about 2.9 times bigger. At that point the
   three groups have merged into one big cloud, so K-means isn't really finding the
   original groups any more. It's just cutting the cloud into three pieces, and each piece
-  is boxed in by its neighbours, so it can't grow as fast.
+  is limited by the clusters next to it, so it can't grow as fast.
 - The results barely changed between the 5 random datasets (the error bars are small), so
   the pattern isn't down to one lucky sample.
 
 ## Limitations
 
 The convex hull is quite sensitive to outliers, because one stray point far from the rest
-stretches the whole hull. The hull area also creeps up slightly with the number of
+stretches the whole hull. The hull area also increases slightly with the number of
 points, which is why I kept the number of points the same for every run.
